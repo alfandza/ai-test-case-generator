@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Test Case Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .form-container {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-generate:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-export {
+            background: #10b981;
+            color: white;
+            display: none;
+        }
+
+        .btn-export:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .result-container h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .test-case-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .test-case-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .test-case-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .test-case-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .test-case-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .error-message {
+            display: none;
+            padding: 15px;
+            background: #fee;
+            border-left: 4px solid #f00;
+            color: #c00;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Test Case Generator</h1>
+            <p>Powered by OpenAI - Generate comprehensive test plans automatically</p>
+        </div>
+
+        <div class="form-container">
+            <form id="testCaseForm">
+                <div class="form-group">
+                    <label for="featureName">Feature Name *</label>
+                    <input 
+                        type="text" 
+                        id="featureName" 
+                        name="featureName" 
+                        placeholder="e.g., User Login System" 
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="featureDescription">Feature Description *</label>
+                    <textarea 
+                        id="featureDescription" 
+                        name="featureDescription" 
+                        placeholder="Describe the feature in detail. Include functionality, user flows, and any specific requirements..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-generate" id="generateBtn">
+                        Generate Test Cases
+                    </button>
+                    <button type="button" class="btn-export" id="exportBtn">
+                        Export to CSV
+                    </button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #667eea; font-weight: 600;">Generating test cases...</p>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="result-container" id="resultContainer">
+                <h2>Generated Test Cases</h2>
+                <div id="testCaseResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let testCaseData = [];
+
+        document.getElementById('testCaseForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const featureName = document.getElementById('featureName').value.trim();
+            const featureDescription = document.getElementById('featureDescription').value.trim();
+            
+            if (!featureName || !featureDescription) {
+                showError('Please fill in all required fields.');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('exportBtn').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('featureName', featureName);
+                formData.append('featureDescription', featureDescription);
+
+                const response = await fetch('openai.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    testCaseData = data.testCases;
+                    displayTestCases(testCaseData);
+                    document.getElementById('exportBtn').style.display = 'block';
+                } else {
+                    showError(data.error || 'Failed to generate test cases.');
+                }
+            } catch (error) {
+                showError('An error occurred: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('generateBtn').disabled = false;
+            }
+        });
+
+        function displayTestCases(testCases) {
+            const resultsDiv = document.getElementById('testCaseResults');
+            
+            let html = `
+                <table class="test-case-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Module</th>
+                            <th>Scenario</th>
+                            <th>Label</th>
+                            <th>Steps</th>
+                            <th>Expected Result</th>
+                            <th>Severity</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            testCases.forEach(testCase => {
+                html += `
+                    <tr>
+                        <td>${testCase.id}</td>
+                        <td>${testCase.module}</td>
+                        <td>${testCase.scenario}</td>
+                        <td>${testCase.label}</td>
+                        <td>${testCase.steps}</td>
+                        <td>${testCase.expected_result}</td>
+                        <td>${testCase.severity}</td>
+                        <td>${testCase.priority}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            resultsDiv.innerHTML = html;
+            document.getElementById('resultContainer').style.display = 'block';
+        }
+
+        document.getElementById('exportBtn').addEventListener('click', () => {
+            if (testCaseData.length === 0) return;
+
+            // Create CSV content
+            const headers = ['ID', 'Module', 'Scenario', 'Steps', 'Expected Result'];
+            let csv = headers.join(',') + '\n';
+
+            testCaseData.forEach(testCase => {
+                const row = [
+                    testCase.id,
+                    `"${testCase.module.replace(/"/g, '""')}"`,
+                    `"${testCase.scenario.replace(/"/g, '""')}"`,
+                    `"${testCase.steps.replace(/"/g, '""')}"`,
+                    `"${testCase.expected_result.replace(/"/g, '""')}"`
+                ];
+                csv += row.join(',') + '\n';
+            });
+
+            // Create and download file
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'test_cases_' + new Date().getTime() + '.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

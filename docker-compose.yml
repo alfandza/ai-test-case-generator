@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  testcase-generator:
+    build: .
+    container_name: ai-testcase-generator
+    ports:
+      - "8080:80"
+    volumes:
+      - ./index.html:/var/www/html/index.html
+      - ./openai.php:/var/www/html/openai.php
+      - ./.env:/var/www/html/.env
+    environment:
+      - APACHE_DOCUMENT_ROOT=/var/www/html
+    env_file:
+      - .env
+    restart: unless-stopped
